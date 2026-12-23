@@ -1,0 +1,39 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function profile(id) { return get(/databases/$(db)/documents/users/$(id)).data; }
+    function signed() { return request.auth != null; }
+    function manager() { return signed() && profile(request.auth.uid).role == 'manager'; }
+    function employee() { return signed() && profile(request.auth.uid).role == 'employee'; }
+
+    match /users/{id} {
+      allow read: if signed();
+      allow create, update: if manager() || request.auth.uid == id;
+    }
+
+    match /shifts/{id} {
+      allow read: if manager() || (employee() && resource.data.status == 'PUBLISHED');
+      allow create, update, delete: if manager()
+        && request.resource.data.start >= 0
+        && request.resource.data.end <= 1440
+        && request.resource.data.end > request.resource.data.start;
+    }
+
+    match /availability/{id} {
+      allow read: if manager() || (employee() && resource.data.employeeId == request.auth.uid);
+      allow create, update: if manager() || (employee() && request.resource.data.employeeId == request.auth.uid);
+    }
+
+    match /shift_swaps/{id} {
+      allow read: if signed();
+      allow create: if employee() && request.resource.data.fromEmployeeId == request.auth.uid;
+      allow update: if manager() || (employee() && resource.data.toEmployeeId == request.auth.uid);
+    }
+
+    match /extra_shift_requests/{id} {
+      allow read: if manager() || (employee() && resource.data.employeeId == request.auth.uid);
+      allow create: if employee() && request.resource.data.employeeId == request.auth.uid;
+      allow update: if manager();
+    }
+  }
+}

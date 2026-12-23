@@ -1,0 +1,5 @@
+<resources>
+    <string name="firebase_project" translatable="false">demo-shifthub</string>
+    <string name="firebase_app_id" translatable="false">1:123456789:android:abcdef</string>
+    <string name="firebase_client_key" translatable="false">AIzaSyLocalDemoKeyForShiftHubEmulatorOnly</string>
+</resources>
